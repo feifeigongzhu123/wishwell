@@ -1,0 +1,16 @@
+services:
+  wishwell:
+    build: .
+    container_name: wishwell
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data
+    environment:
+      # 生产环境请改成你的域名；同源部署可保持 *
+      WISHWELL_ORIGINS: "*"
+      # 建议设置固定令牌，否则首次启动会自动生成到 /data/admin-token.txt
+      # WISHWELL_ADMIN_TOKEN: "change-me"
+      # 建议设置固定密钥；不设置会自动生成到 /data/secret.key
+      # WISHWELL_SECRET: "base64-32-bytes"

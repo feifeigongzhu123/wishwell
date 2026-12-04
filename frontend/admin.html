@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#070b1e">
+<meta name="robots" content="noindex,nofollow">
+<title>WishWell · 审核后台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b1e'/%3E%3Ccircle cx='32' cy='27' r='13' fill='%23ffd97a'/%3E%3Cpath d='M8 47c7-5 13 5 20 0s13 5 20 0 8 3 8 3v10H8z' fill='%232b3a7a'/%3E%3C/svg%3E">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    color: #e9e2d0; color-scheme: dark;
+    background:
+      radial-gradient(60% 50% at 80% 0%, rgba(90, 130, 255, .12), transparent 70%),
+      radial-gradient(40% 40% at 10% 20%, rgba(255, 217, 122, .07), transparent 70%),
+      linear-gradient(160deg, #070b1e, #0d1330 55%, #090d20);
+    min-height: 100dvh;
+  }
+  button, input { font-family: inherit; }
+  button { cursor: pointer; }
+  .hidden { display: none !important; }
+
+  /* 登录 */
+  #loginView {
+    min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .login-card {
+    width: min(92vw, 420px); padding: 30px 28px 24px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 217, 122, .24);
+    background: linear-gradient(160deg, rgba(26, 33, 74, .98), rgba(11, 16, 38, .99));
+    box-shadow: 0 26px 80px rgba(0, 0, 0, .6), 0 0 50px rgba(255, 217, 122, .08);
+  }
+  .logo { font-family: Georgia, "Times New Roman", serif; font-size: 18px; letter-spacing: 1px; color: #f8f0dd; }
+  .logo small { display: block; margin-top: 3px; font-family: inherit; font-size: 9px; letter-spacing: 3px; opacity: .45; }
+  .login-card h1 { margin-top: 22px; font-size: 20px; letter-spacing: 3px; color: #f3ead2; font-weight: 600; }
+  .login-card p { margin-top: 8px; font-size: 11px; line-height: 1.8; color: rgba(243, 234, 210, .45); }
+  #tokenInput {
+    width: 100%; margin-top: 18px; padding: 11px 14px;
+    border-radius: 11px; border: 1px solid rgba(255, 217, 122, .24);
+    background: rgba(255, 217, 122, .06); color: #ffe9b0;
+    font-size: 15px; letter-spacing: 1px; outline: none;
+  }
+  #tokenInput::placeholder { color: rgba(243, 234, 210, .28); }
+  #loginBtn {
+    width: 100%; margin-top: 12px; padding: 11px;
+    border: none; border-radius: 999px;
+    background: linear-gradient(135deg, #ffe9b0, #ffd97a 55%, #e8b64c);
+    color: #4a3608; font-size: 13px; font-weight: 600; letter-spacing: 3px;
+  }
+  #loginError { min-height: 18px; margin-top: 8px; font-size: 11px; color: #ff9f9f; }
+
+  /* 主体 */
+  .admin-header {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 14px 24px;
+    border-bottom: 1px solid rgba(255, 217, 122, .1);
+    background: rgba(7, 11, 30, .82);
+    backdrop-filter: blur(12px);
+  }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  #refreshTime { font-size: 9.5px; color: rgba(243, 234, 210, .35); letter-spacing: .5px; }
+  .admin-header button {
+    padding: 6px 13px; border-radius: 999px;
+    border: 1px solid rgba(255, 217, 122, .24);
+    background: rgba(255, 217, 122, .07);
+    color: #ffe9b0; font-size: 10.5px; letter-spacing: 1px;
+  }
+  .admin-header button:hover { background: rgba(255, 217, 122, .16); }
+  .admin-header button.danger { color: #ff9c9c; border-color: rgba(255, 110, 110, .22); }
+
+  .container { max-width: 1120px; margin: 0 auto; padding: 18px 20px 50px; }
+  .warning {
+    margin-bottom: 14px; padding: 10px 14px; border-radius: 10px;
+    border: 1px solid rgba(255, 160, 120, .24);
+    background: rgba(255, 120, 80, .07);
+    color: rgba(255, 190, 160, .8);
+    font-size: 10.5px; line-height: 1.7; letter-spacing: .5px;
+  }
+
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; }
+  .stat-card {
+    padding: 12px 14px; border-radius: 13px;
+    border: 1px solid rgba(255, 217, 122, .14);
+    background: linear-gradient(160deg, rgba(26, 33, 74, .72), rgba(12, 18, 42, .78));
+  }
+  .stat-card .k { font-size: 9.5px; letter-spacing: 1.5px; color: rgba(243, 234, 210, .4); }
+  .stat-card .v { margin-top: 4px; font-size: 24px; font-weight: 600; color: #ffe9b0; line-height: 1.1; }
+  .stat-card .v small { font-size: 11px; color: rgba(243, 234, 210, .35); font-weight: 400; }
+  .stat-card.red .v { color: #ff9c9c; }
+  .progress { grid-column: span 5; padding: 10px 14px; border-radius: 13px; background: rgba(255, 217, 122, .045); border: 1px solid rgba(255, 217, 122, .1); }
+  .progress .bar { height: 5px; border-radius: 5px; overflow: hidden; background: rgba(255, 255, 255, .07); }
+  .progress .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7fd8ff, #ffe9b0, #ffcf8a); transition: width .5s; }
+  .progress span { display: block; margin-top: 5px; text-align: right; font-size: 9px; letter-spacing: 1px; color: rgba(255, 217, 122, .5); }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tabs button {
+    padding: 8px 16px; border-radius: 999px;
+    border: 1px solid rgba(255, 217, 122, .16);
+    background: transparent; color: rgba(243, 234, 210, .55);
+    font-size: 11px; letter-spacing: 1.5px;
+  }
+  .tabs button.active {
+    color: var(--gold, #ffd97a);
+    background: rgba(255, 217, 122, .1);
+    border-color: rgba(255, 217, 122, .34);
+    box-shadow: 0 0 14px rgba(255, 217, 122, .12);
+  }
+
+  .panel { animation: fade .2s ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .filters { display: flex; gap: 6px; }
+  .filter {
+    padding: 6px 13px; border-radius: 999px;
+    border: 1px solid rgba(255, 217, 122, .16);
+    background: transparent; color: rgba(243, 234, 210, .5);
+    font-size: 10.5px; letter-spacing: 1px;
+  }
+  .filter.active { color: #ffe9b0; background: rgba(255, 217, 122, .1); border-color: rgba(255, 217, 122, .3); }
+  .filter span { color: #ff9c9c; }
+  .toolbar input {
+    flex: 1; min-width: 180px; max-width: 330px;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid rgba(255, 217, 122, .18);
+    background: rgba(255, 217, 122, .05);
+    color: #ffe9b0; font-size: 13px; outline: none;
+  }
+  .toolbar input::placeholder { color: rgba(243, 234, 210, .28); }
+
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .wish-card {
+    position: relative; padding: 12px 15px 11px 17px;
+    border-radius: 13px;
+    border: 1px solid rgba(255, 217, 122, .12);
+    background: linear-gradient(160deg, rgba(25, 32, 70, .7), rgba(11, 16, 38, .78));
+  }
+  .wish-card.flagged {
+    border-color: rgba(255, 110, 110, .35);
+    background: linear-gradient(160deg, rgba(70, 26, 36, .42), rgba(16, 14, 32, .8));
+  }
+  .wish-card::before {
+    content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px;
+    border-radius: 3px; background: rgba(255, 217, 122, .3);
+  }
+  .wish-card.flagged::before { background: #ff7b7b; box-shadow: 0 0 10px rgba(255, 90, 90, .6); }
+  .wish-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 9.5px; color: rgba(243, 234, 210, .4); }
+  .nickname-tag {
+    padding: 2px 8px; border-radius: 999px;
+    background: rgba(127, 216, 255, .12); color: #9fe4ff;
+    font-size: 10px; letter-spacing: 1px;
+  }
+  .mode-tag { padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(255, 217, 122, .18); color: rgba(243, 234, 210, .45); }
+  .flag-tag { padding: 1px 7px; border-radius: 999px; background: rgba(255, 90, 90, .16); color: #ffb0b0; }
+  .wish-body {
+    margin: 8px 0 9px; padding-left: 2px;
+    font-size: 13.5px; line-height: 1.75; color: rgba(243, 234, 210, .92);
+    white-space: pre-wrap; word-break: break-word; user-select: text;
+  }
+  .flag-reason { margin: -3px 0 8px; font-size: 9.5px; color: #ff9c9c; letter-spacing: .5px; }
+  .wish-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mini {
+    padding: 5px 11px; border-radius: 999px;
+    border: 1px solid rgba(255, 217, 122, .18);
+    background: transparent; color: rgba(255, 233, 176, .7);
+    font-size: 9.5px; letter-spacing: .5px;
+  }
+  .mini:hover { background: rgba(255, 217, 122, .1); }
+  .mini.red { color: #ff9c9c; border-color: rgba(255, 110, 110, .25); }
+  .mini.red:hover { background: rgba(255, 90, 90, .1); }
+  .mini.green { color: #9fe4c8; border-color: rgba(110, 255, 180, .22); }
+
+  .pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
+  .pager button {
+    padding: 6px 15px; border-radius: 999px;
+    border: 1px solid rgba(255, 217, 122, .2);
+    background: transparent; color: rgba(255, 233, 176, .72);
+    font-size: 10px; letter-spacing: 1px;
+  }
+  .pager button:disabled { opacity: .3; cursor: default; }
+  .pager span { font-size: 10px; color: rgba(243, 234, 210, .4); letter-spacing: 1px; }
+
+  .user-card {
+    display: grid; grid-template-columns: 1.1fr 1fr 1fr auto; gap: 12px; align-items: center;
+    padding: 12px 15px; border-radius: 13px;
+    border: 1px solid rgba(255, 217, 122, .12);
+    background: linear-gradient(160deg, rgba(25, 32, 70, .7), rgba(11, 16, 38, .78));
+  }
+  .user-card.banned { border-color: rgba(255, 110, 110, .3); }
+  .user-name { font-size: 15px; letter-spacing: 2px; color: #ffe9b0; }
+  .user-name .badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 8.5px; letter-spacing: 0; background: rgba(255, 90, 90, .18); color: #ffb0b0; }
+  .user-sub { margin-top: 3px; font-size: 9px; color: rgba(243, 234, 210, .36); line-height: 1.5; }
+  .user-cell { font-size: 10px; color: rgba(243, 234, 210, .48); line-height: 1.7; }
+  .user-cell b { color: rgba(255, 233, 176, .8); font-weight: 500; }
+  .user-actions { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+
+  .event-row {
+    display: flex; gap: 12px; align-items: baseline;
+    padding: 9px 13px; border-radius: 10px;
+    border-bottom: 1px dashed rgba(255, 217, 122, .1);
+    font-size: 10.5px;
+  }
+  .event-row .src { flex: 0 0 60px; color: rgba(127, 216, 255, .7); font-size: 9px; letter-spacing: .5px; }
+  .event-row .act { flex: 0 0 100px; color: rgba(255, 233, 176, .7); }
+  .event-row .detail { flex: 1; color: rgba(243, 234, 210, .45); word-break: break-word; }
+  .event-row .time { flex: 0 0 auto; color: rgba(243, 234, 210, .28); font-size: 9px; }
+
+  .empty { padding: 30px 10px; text-align: center; font-size: 11px; letter-spacing: 2px; color: rgba(243, 234, 210, .32); }
+
+  /* PIN 弹层 */
+  .overlay {
+    position: fixed; inset: 0; z-index: 80;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    background: rgba(4, 6, 18, .78); backdrop-filter: blur(6px);
+    opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .25s;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; visibility: visible; }
+  .pin-card {
+    width: min(92vw, 380px); padding: 24px;
+    border-radius: 17px;
+    border: 1px solid rgba(255, 217, 122, .28);
+    background: linear-gradient(160deg, rgba(30, 38, 84, .99), rgba(14, 19, 45, .99));
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .6);
+  }
+  .pin-card h3 { font-size: 14px; letter-spacing: 2px; color: #f3ead2; }
+  .pin-card p { margin-top: 8px; font-size: 10.5px; line-height: 1.8; color: rgba(243, 234, 210, .45); }
+  .pin-value {
+    margin: 16px 0; padding: 14px; border-radius: 12px;
+    background: rgba(255, 217, 122, .08);
+    border: 1px dashed rgba(255, 217, 122, .3);
+    text-align: center; font-size: 30px; letter-spacing: 10px; color: #ffe9b0;
+    font-variant-numeric: tabular-nums;
+  }
+  .pin-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .pin-actions button {
+    padding: 8px 18px; border-radius: 999px;
+    border: 1px solid rgba(255, 217, 122, .22);
+    background: transparent; color: rgba(255, 233, 176, .8);
+    font-size: 11px; letter-spacing: 1px;
+  }
+  .pin-actions button:first-child { background: rgba(255, 217, 122, .12); color: #ffe9b0; }
+
+  #toast {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(8px);
+    z-index: 100; padding: 9px 20px; border-radius: 999px;
+    background: rgba(20, 26, 58, .96); border: 1px solid rgba(255, 217, 122, .32);
+    color: #ffe9b0; font-size: 11px; letter-spacing: 1px;
+    opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .25s, transform .25s; max-width: 90vw; text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); visibility: visible; }
+
+  @media (max-width: 800px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .progress { grid-column: span 2; }
+    .user-card { grid-template-columns: 1fr auto; }
+    .user-cell { display: none; }
+    .toolbar input { max-width: none; }
+    .admin-header { padding: 11px 14px; }
+    .container { padding: 14px 14px 40px; }
+    #refreshTime { display: none; }
+  }
+  @media (max-width: 520px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat-card .v { font-size: 20px; }
+    .tabs button { padding: 7px 11px; font-size: 10px; }
+    .wish-card { padding: 11px 12px 10px 15px; }
+    .event-row .act { flex-basis: 76px; }
+    .event-row .src { flex-basis: 48px; }
+  }
+</style>
+</head>
+<body>
+
+  <div id="loginView">
+    <div class="login-card">
+      <div class="logo">WishWell<small>MODERATION CONSOLE · 审核后台</small></div>
+      <h1>进入审核后台</h1>
+      <p>输入管理令牌。令牌在服务器启动日志里，也在服务器的 <code>data/admin-token.txt</code> 文件中。</p>
+      <input id="tokenInput" type="password" autocomplete="off" placeholder="管理令牌">
+      <button id="loginBtn" type="button">进入后台</button>
+      <div id="loginError" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div id="appView" class="hidden">
+    <header class="admin-header">
+      <div class="logo">WishWell<small>MODERATION CONSOLE · 审核后台</small></div>
+      <div class="header-actions">
+        <span id="refreshTime"></span>
+        <button id="refreshBtn" type="button">刷新</button>
+        <button id="logoutBtn" class="danger" type="button">退出</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="warning">愿望内容已在服务器端解密展示，仅用于审核。请勿复制、传播或另作他用。删除操作不可撤销。</div>
+
+      <section class="stats" id="stats"></section>
+
+      <nav class="tabs" aria-label="后台导航">
+        <button data-tab="wishes" class="active" type="button">愿望审核</button>
+        <button data-tab="users" type="button">用户管理</button>
+        <button data-tab="events" type="button">操作日志</button>
+      </nav>
+
+      <section id="wishesPanel" class="panel">
+        <div class="toolbar">
+          <div class="filters">
+            <button class="filter active" data-filter="all" type="button">全部</button>
+            <button class="filter" data-filter="flagged" type="button">待审查 <span id="flaggedCount"></span></button>
+          </div>
+          <input id="wishSearch" type="search" autocomplete="off" placeholder="搜索愿望或昵称…">
+        </div>
+        <div id="wishList" class="list"></div>
+        <div class="pager">
+          <button id="prevPage" type="button">上一页</button>
+          <span id="pageInfo"></span>
+          <button id="nextPage" type="button">下一页</button>
+        </div>
+      </section>
+
+      <section id="usersPanel" class="panel hidden">
+        <div class="toolbar">
+          <input id="userSearch" type="search" autocomplete="off" placeholder="搜索昵称…">
+        </div>
+        <div id="userList" class="list"></div>
+      </section>
+
+      <section id="eventsPanel" class="panel hidden">
+        <div id="eventList" class="list"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+  var TOKEN_KEY = "wishwell.admin.token.v1";
+  var API_BASE = (window.WISHWELL_API_BASE || "").replace(/\/$/, "");
+
+  var state = {
+    token: "",
+    tab: "wishes",
+    filter: "all",
+    q: "",
+    userQ: "",
+    page: 0,
+    pageSize: 20,
+    wishTotal: 0,
+    overview: {},
+    users: [],
+    events: []
+  };
+
+  function $(s) { return document.querySelector(s); }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function fmt(ts) {
+    if (!ts) return "—";
+    var d = new Date(ts);
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+  function toast(msg) {
+    var el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove("show"); }, 2200);
+  }
+  function showLogin() {
+    $("#appView").classList.add("hidden");
+    $("#loginView").classList.remove("hidden");
+    setTimeout(function () { $("#tokenInput").focus(); }, 50);
+  }
+  function showApp() {
+    $("#loginView").classList.add("hidden");
+    $("#appView").classList.remove("hidden");
+  }
+
+  async function api(path, opts) {
+    opts = opts || {};
+    var headers = Object.assign({ "Accept": "application/json", "X-Admin-Token": state.token }, opts.headers || {});
+    var body = opts.body;
+    if (body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      body = JSON.stringify(body);
+    }
+    var res;
+    try {
+      res = await fetch(API_BASE + path, { method: opts.method || "GET", headers: headers, body: body });
+    } catch (e) {
+      throw { code: "network", message: "网络连接失败" };
+    }
+    var data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) {
+      var detail = data && data.detail;
+      var err = (detail && typeof detail === "object") ? detail : { code: "http", message: "请求失败" };
+      if (res.status === 401) {
+        state.token = "";
+        try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+        showLogin();
+        $("#loginError").textContent = "令牌已失效，请重新输入";
+      }
+      throw err;
+    }
+    return data;
+  }
+
+  function statCard(k, v, cls, suffix) {
+    var d = document.createElement("div");
+    d.className = "stat-card" + (cls ? " " + cls : "");
+    var kd = document.createElement("div");
+    kd.className = "k";
+    kd.textContent = k;
+    var vd = document.createElement("div");
+    vd.className = "v";
+    vd.textContent = v;
+    if (suffix) {
+      var s = document.createElement("small");
+      s.textContent = " " + suffix;
+      vd.appendChild(s);
+    }
+    d.appendChild(kd);
+    d.appendChild(vd);
+    return d;
+  }
+
+  async function loadOverview() {
+    var data = await api("/api/admin/overview");
+    state.overview = data.overview;
+    state.events = data.events || [];
+    var o = state.overview;
+    var stats = $("#stats");
+    stats.textContent = "";
+    stats.appendChild(statCard("愿望册", o.users));
+    stats.appendChild(statCard("愿望总数", o.wishes));
+    stats.appendChild(statCard("今日愿望", o.today));
+    stats.appendChild(statCard("待审查", o.flagged, o.flagged > 0 ? "red" : ""));
+    stats.appendChild(statCard("已封禁", o.banned, o.banned > 0 ? "red" : ""));
+
+    $("#flaggedCount").textContent = o.flagged > 0 ? "(" + o.flagged + ")" : "";
+    $("#refreshTime").textContent = "更新于 " + fmt(Date.now());
+    renderEvents();
+  }
+
+  async function loadWishes() {
+    var params = new URLSearchParams();
+    if (state.filter === "flagged") params.set("flagged", "true");
+    if (state.q) params.set("q", state.q);
+    params.set("limit", String(state.pageSize));
+    params.set("offset", String(state.page * state.pageSize));
+    var data = await api("/api/admin/wishes?" + params.toString());
+    state.wishTotal = data.total;
+    renderWishes(data.items);
+    var pages = Math.max(1, Math.ceil(data.total / state.pageSize));
+    $("#pageInfo").textContent = "第 " + (state.page + 1) + " / " + pages + " 页 · 共 " + data.total + " 条";
+    $("#prevPage").disabled = state.page <= 0;
+    $("#nextPage").disabled = state.page >= pages - 1;
+  }
+
+  function renderWishes(items) {
+    var wrap = $("#wishList");
+    wrap.textContent = "";
+    if (!items.length) {
+      var e = document.createElement("div");
+      e.className = "empty";
+      e.textContent = state.filter === "flagged" ? "没有待审查的愿望 ✦" : "还没有愿望";
+      wrap.appendChild(e);
+      return;
+    }
+    items.forEach(function (w) {
+      var card = document.createElement("article");
+      card.className = "wish-card" + (w.flagged ? " flagged" : "");
+
+      var meta = document.createElement("div");
+      meta.className = "wish-meta";
+      var prov = document.createElement("span");
+      prov.className = "nickname-tag";
+      prov.textContent = w.nickname;
+      var time = document.createElement("span");
+      time.textContent = fmt(w.ts);
+      var mode = document.createElement("span");
+      mode.className = "mode-tag";
+      mode.textContent = w.mode === "parent" ? "家长" : "学生";
+      meta.appendChild(prov);
+      meta.appendChild(time);
+      meta.appendChild(mode);
+      if (w.flagged) {
+        var ft = document.createElement("span");
+        ft.className = "flag-tag";
+        ft.textContent = "待审查";
+        meta.appendChild(ft);
+      }
+
+      var body = document.createElement("div");
+      body.className = "wish-body";
+      body.textContent = w.text;
+
+      card.appendChild(meta);
+      card.appendChild(body);
+
+      if (w.flag_reason) {
+        var reason = document.createElement("div");
+        reason.className = "flag-reason";
+        reason.textContent = "标记原因：" + w.flag_reason;
+        card.appendChild(reason);
+      }
+
+      var actions = document.createElement("div");
+      actions.className = "wish-actions";
+
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "mini red";
+      del.textContent = "删除愿望";
+      del.addEventListener("click", function () { deleteWish(w); });
+
+      var ban = document.createElement("button");
+      ban.type = "button";
+      ban.className = "mini" + (w.user_banned ? " green" : " red");
+      ban.textContent = w.user_banned ? "解除封禁" : "封禁该用户";
+      ban.addEventListener("click", function () { setBan(w.user_id, !w.user_banned, w.label); });
+
+      actions.appendChild(del);
+      actions.appendChild(ban);
+      card.appendChild(actions);
+      wrap.appendChild(card);
+    });
+  }
+
+  async function deleteWish(w) {
+    if (!confirm("确定删除「" + w.nickname + "」的这条愿望吗？\n\n" + w.text + "\n\n删除后不可恢复。")) return;
+    try {
+      await api("/api/admin/wishes/" + encodeURIComponent(w.id), { method: "DELETE" });
+      toast("已删除该愿望");
+      await Promise.all([loadWishes(), loadOverview()]);
+    } catch (e) {
+      toast(e.message || "删除失败");
+    }
+  }
+
+  async function setBan(userId, banned, nickname) {
+    if (!confirm((banned ? "确定封禁「" : "确定解除「") + nickname + "」的封禁吗？")) return;
+    try {
+      await api("/api/admin/users/" + userId + "/ban", { method: "POST", body: { banned: banned } });
+      toast(banned ? "已封禁这本愿望册" : "已解除封禁");
+      await Promise.all([loadUsers(), loadWishes(), loadOverview()]);
+    } catch (e) {
+      toast(e.message || "操作失败");
+    }
+  }
+
+  async function loadUsers() {
+    var data = await api("/api/admin/users");
+    state.users = data.items || [];
+    renderUsers();
+  }
+
+  function renderUsers() {
+    var wrap = $("#userList");
+    wrap.textContent = "";
+    var q = state.userQ.toLowerCase();
+    var items = state.users.filter(function (u) {
+      return !q || (u.nickname || u.label).toLowerCase().indexOf(q) >= 0;
+    });
+    if (!items.length) {
+      var e = document.createElement("div");
+      e.className = "empty";
+      e.textContent = "没有匹配的用户";
+      wrap.appendChild(e);
+      return;
+    }
+    items.forEach(function (u) {
+      var card = document.createElement("article");
+      card.className = "user-card" + (u.banned ? " banned" : "");
+
+      var left = document.createElement("div");
+      var name = document.createElement("div");
+      name.className = "user-name";
+      name.textContent = u.nickname || u.label;
+      if (u.has_password) {
+        var pw = document.createElement("span");
+        pw.className = "badge";
+        pw.textContent = "密码";
+        pw.style.background = "rgba(110,231,255,.14)";
+        pw.style.color = "#9fe4ff";
+        name.appendChild(pw);
+      }
+      if (u.banned) {
+        var b = document.createElement("span");
+        b.className = "badge";
+        b.textContent = "已封禁";
+        name.appendChild(b);
+      }
+      var sub = document.createElement("div");
+      sub.className = "user-sub";
+      sub.textContent = "创建于 " + fmt(u.created_at) + " · 最近活跃 " + fmt(u.last_seen_at);
+      left.appendChild(name);
+      left.appendChild(sub);
+
+      var cell1 = document.createElement("div");
+      cell1.className = "user-cell";
+      cell1.innerHTML = "愿望数：<b>" + u.wish_count + "</b><br>违规次数：<b>" + u.strikes + "</b>";
+
+      var cell2 = document.createElement("div");
+      cell2.className = "user-cell";
+      cell2.innerHTML = "状态：<b>" + (u.banned ? "已封禁" : "正常") + "</b>";
+
+      var actions = document.createElement("div");
+      actions.className = "user-actions";
+
+      var ban = document.createElement("button");
+      ban.type = "button";
+      ban.className = "mini " + (u.banned ? "green" : "red");
+      ban.textContent = u.banned ? "解封" : "封禁";
+      ban.addEventListener("click", function () { setBan(u.id, !u.banned, u.label); });
+
+      var resetDay = document.createElement("button");
+      resetDay.type = "button";
+      resetDay.className = "mini";
+      resetDay.textContent = "重置今日";
+      resetDay.addEventListener("click", function () { resetDayFor(u); });
+
+      var release = document.createElement("button");
+      release.type = "button";
+      release.className = "mini red";
+      release.textContent = "删除愿望册";
+      release.addEventListener("click", function () { deleteBook(u); });
+
+      actions.appendChild(ban);
+      actions.appendChild(resetDay);
+      actions.appendChild(release);
+
+      card.appendChild(left);
+      card.appendChild(cell1);
+      card.appendChild(cell2);
+      card.appendChild(actions);
+      wrap.appendChild(card);
+    });
+  }
+
+  async function resetDayFor(u) {
+    if (!confirm("确定允许「" + u.label + "」这本愿望册今天重新许愿吗？")) return;
+    try {
+      await api("/api/admin/users/" + u.id + "/reset-day", { method: "POST" });
+      toast("已重置今日许愿机会");
+      await loadUsers();
+    } catch (e) {
+      toast(e.message || "操作失败");
+    }
+  }
+
+  async function deleteBook(u) {
+    var first = confirm("删除「" + u.label + "」这本愿望册？\n\n这会删除其中的全部愿望和本机登录状态。");
+    if (!first) return;
+    var second = prompt("此操作不可恢复。请输入愿望册编号「" + u.label + "」确认：");
+    if (second !== u.label) {
+      if (second !== null) toast("输入的编号不匹配，已取消");
+      return;
+    }
+    try {
+      await api("/api/admin/users/" + u.id, { method: "DELETE" });
+      toast("已删除愿望册：" + u.label);
+      await Promise.all([loadUsers(), loadWishes(), loadOverview()]);
+    } catch (e) {
+      toast(e.message || "操作失败");
+    }
+  }
+
+  function renderEvents() {
+    var wrap = $("#eventList");
+    if (!wrap) return;
+    wrap.textContent = "";
+    if (!state.events.length) {
+      var e = document.createElement("div");
+      e.className = "empty";
+      e.textContent = "还没有操作记录";
+      wrap.appendChild(e);
+      return;
+    }
+    state.events.forEach(function (ev) {
+      var row = document.createElement("div");
+      row.className = "event-row";
+      var src = document.createElement("span");
+      src.className = "src";
+      src.textContent = ev.source === "admin" ? "管理员" : "内容审核";
+      var act = document.createElement("span");
+      act.className = "act";
+      act.textContent = ev.action || "—";
+      var detail = document.createElement("span");
+      detail.className = "detail";
+      detail.textContent = ev.detail || "";
+      var time = document.createElement("span");
+      time.className = "time";
+      time.textContent = fmt(ev.created_at);
+      row.appendChild(src);
+      row.appendChild(act);
+      row.appendChild(detail);
+      row.appendChild(time);
+      wrap.appendChild(row);
+    });
+  }
+
+  async function loadEvents() {
+    var data = await api("/api/admin/events?limit=200");
+    state.events = data.items || [];
+    renderEvents();
+  }
+
+  function setTab(tab) {
+    state.tab = tab;
+    var tabs = document.querySelectorAll(".tabs button");
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle("active", tabs[i].getAttribute("data-tab") === tab);
+    }
+    $("#wishesPanel").classList.toggle("hidden", tab !== "wishes");
+    $("#usersPanel").classList.toggle("hidden", tab !== "users");
+    $("#eventsPanel").classList.toggle("hidden", tab !== "events");
+    if (tab === "users") loadUsers().catch(function (e) { toast(e.message || "加载失败"); });
+    if (tab === "events") loadEvents().catch(function (e) { toast(e.message || "加载失败"); });
+  }
+
+  async function refreshAll() {
+    try {
+      await loadOverview();
+      if (state.tab === "wishes") await loadWishes();
+      if (state.tab === "users") await loadUsers();
+      if (state.tab === "events") await loadEvents();
+    } catch (e) {
+      if (e.code !== "admin_unauthorized") toast(e.message || "刷新失败");
+    }
+  }
+
+  function bind() {
+    $("#loginBtn").addEventListener("click", async function () {
+      var token = $("#tokenInput").value.trim();
+      if (!token) { $("#loginError").textContent = "请输入管理令牌"; return; }
+      state.token = token;
+      try {
+        await api("/api/admin/overview");
+        try { sessionStorage.setItem(TOKEN_KEY, token); } catch (e) {}
+        $("#loginError").textContent = "";
+        showApp();
+        await refreshAll();
+      } catch (e) {
+        state.token = "";
+        $("#loginError").textContent = e.code === "network" ? "无法连接服务器" : "管理令牌不正确";
+      }
+    });
+    $("#tokenInput").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") $("#loginBtn").click();
+    });
+
+    $("#logoutBtn").addEventListener("click", function () {
+      state.token = "";
+      try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      showLogin();
+    });
+    $("#refreshBtn").addEventListener("click", function () { refreshAll(); });
+
+    var tabs = document.querySelectorAll(".tabs button");
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].addEventListener("click", function () { setTab(this.getAttribute("data-tab")); });
+    }
+
+    var filters = document.querySelectorAll(".filter");
+    for (var j = 0; j < filters.length; j++) {
+      filters[j].addEventListener("click", function () {
+        for (var k = 0; k < filters.length; k++) filters[k].classList.remove("active");
+        this.classList.add("active");
+        state.filter = this.getAttribute("data-filter");
+        state.page = 0;
+        loadWishes().catch(function (e) { toast(e.message || "加载失败"); });
+      });
+    }
+
+    var searchTimer = null;
+    $("#wishSearch").addEventListener("input", function () {
+      var v = this.value.trim();
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function () {
+        state.q = v;
+        state.page = 0;
+        loadWishes().catch(function (e) { toast(e.message || "加载失败"); });
+      }, 250);
+    });
+    $("#userSearch").addEventListener("input", function () {
+      state.userQ = this.value.trim();
+      renderUsers();
+    });
+
+    $("#prevPage").addEventListener("click", function () {
+      if (state.page > 0) { state.page--; loadWishes().catch(function (e) { toast(e.message || "加载失败"); }); }
+    });
+    $("#nextPage").addEventListener("click", function () {
+      var pages = Math.max(1, Math.ceil(state.wishTotal / state.pageSize));
+      if (state.page < pages - 1) { state.page++; loadWishes().catch(function (e) { toast(e.message || "加载失败"); }); }
+    });
+
+    document.addEventListener("keydown", function (e) {
+    });
+
+    setInterval(function () {
+      if (state.token && !$("#appView").classList.contains("hidden")) {
+        loadOverview().catch(function () {});
+      }
+    }, 60000);
+  }
+
+  async function boot() {
+    bind();
+    try { state.token = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) { state.token = ""; }
+    if (!state.token) { showLogin(); return; }
+    try {
+      await api("/api/admin/overview");
+      showApp();
+      await refreshAll();
+    } catch (e) {
+      state.token = "";
+      showLogin();
+    }
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
